@@ -47,7 +47,7 @@ src/
 
 ## Current interaction
 
-- A short encoder press starts or stops the Mode 1 sequence. On stop, HL fades to zero while the CL droplet animates down; both sequences run concurrently.
+- A short encoder press starts or stops the Mode 1 sequence. On stop, HL fades to zero immediately; the CL droplet start is timed relative to the end of that fade.
 - Encoder rotation adjusts the shared brightness setting.
 - Mode 1 is defined in [Lighting Modes](modes.md). Mode 2 and Mode 3, and the gesture for selecting modes, are TBD.
 - The long-press threshold is configured in `src/config.h`; mode selection has not yet been assigned to it.

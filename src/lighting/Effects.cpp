@@ -11,102 +11,198 @@ uint16_t easeOutCubicQ8(uint16_t progress) {
   const uint16_t inverse = 256 - progress;
   return 256 - easeInCubicQ8(inverse);
 }
+
+uint32_t startWithOffset(uint32_t previousEnd, int16_t offsetMs) {
+  if (offsetMs >= 0) return previousEnd - (uint16_t)offsetMs;
+  return previousEnd + (uint16_t)(-(int32_t)offsetMs);
+}
+
+bool timeReached(uint32_t now, uint32_t scheduledAt) {
+  return (int32_t)(now - scheduledAt) >= 0;
+}
 }
 
 void Effects::begin(uint32_t now) {
+  randomSeed(micros());
   _stage = Mode1Stage::Off;
-  _curveOriginQ8 = 0;
   _hlPercent = 0;
+  _fadeStartPercent = 0;
   _stageStartedAt = now;
+  _headFadeStartedAt = now;
+  _headImpactLastUpdateAt = now;
+  _columnDownStartedAt = now;
+  _headFadeStarted = false;
+  _headImpactBrightness = 0;
+  _headImpactTriggered = false;
+  _powerOnDropletPosition = 0.0f;
+  _powerOnDropletActive = false;
+  _dropletRunStarted = false;
+  _impactBrightness = 0;
+  _impactLastUpdateAt = now;
 }
 
-void Effects::startColumnRising(uint32_t now) {
-  _stage = Mode1Stage::ColumnRising;
+void Effects::startPoweringOn(uint32_t now) {
+  _stage = Mode1Stage::PoweringOn;
   _hlPercent = 0;
-  _curveOriginQ8 = -(int32_t)Config::WIDTH_CURVE * 256L;
+  _powerOnDropletPosition = 0.0f;
+  _powerOnDropletActive = true;
   _stageStartedAt = now;
-}
-
-void Effects::startHeadFadeUp(uint32_t now) {
-  _stage = Mode1Stage::HeadFadingUp;
-  _hlPercent = 0;
-  _stageStartedAt = now;
+  _headFadeStartedAt = startWithOffset(now + Config::COLUMN_UP_TIME_MS,
+                                       Config::HL_FADE_UP_START_OFFSET_MS);
+  _headFadeStarted = false;
+  _headImpactBrightness = 0;
+  _headImpactTriggered = false;
+  _impactBrightness = 0;
 }
 
 void Effects::startAnimateOut(uint32_t now) {
   _stage = Mode1Stage::AnimateOut;
   _fadeStartPercent = _hlPercent;
-  _curveOriginQ8 = (int32_t)Config::COLUMN_LED_COUNT * 256L;
   _stageStartedAt = now;
+  const uint16_t fadeDuration = _fadeStartPercent == 0 ? 0 : Config::HL_DIM_TIME_MS;
+  _columnDownStartedAt = startWithOffset(now + fadeDuration,
+                                         Config::COLUMN_DOWN_START_OFFSET_MS);
+  _powerOnDropletActive = false;
+  _dropletRunStarted = false;
+}
+
+void Effects::spawnDroplet(Droplet& droplet, uint32_t now) {
+  droplet.position = 0.0f;
+  const long velocityCenti = random(Config::DROPLET_VELOCITY_MIN_CENTI_PX_S,
+                                   (long)Config::DROPLET_VELOCITY_MAX_CENTI_PX_S + 1);
+  droplet.velocity = velocityCenti / 100.0f;
+  droplet.active = true;
+  droplet.lastUpdateAt = now;
+}
+
+void Effects::beginDropletRun(uint32_t now) {
+  _dropletRunStarted = true;
+  _dropletRunStartedAt = now;
+  _impactBrightness = 0;
+  _impactLastUpdateAt = now;
+  for (uint8_t i = 0; i < Config::DROPLET_COUNT; ++i) {
+    Droplet& droplet = _droplets[i];
+    droplet.position = 0.0f;
+    droplet.velocity = 0.0f;
+    droplet.active = false;
+    droplet.lastUpdateAt = now;
+    const uint16_t wait = i == 0 ? 0 : random(Config::DROPLET_SPAWN_MIN_MS,
+                                               (long)Config::DROPLET_SPAWN_MAX_MS + 1);
+    droplet.nextSpawnAt = now + wait;
+  }
+}
+
+bool Effects::updateDropletRun(uint32_t now) {
+  const bool spawnWindowOpen = now - _dropletRunStartedAt < Config::COLUMN_DOWN_TIME_MS;
+  bool allFinished = !spawnWindowOpen;
+
+  if (_impactBrightness > 0 && now - _impactLastUpdateAt >= Config::DROPLET_FRAME_INTERVAL_MS) {
+    const uint32_t deltaMs = now - _impactLastUpdateAt;
+    const uint16_t fade = (uint32_t)255 * deltaMs / Config::IMPACT_DIM_TIME_MS;
+    _impactBrightness = fade >= _impactBrightness ? 0 : _impactBrightness - fade;
+    _impactLastUpdateAt = now;
+  }
+
+  for (uint8_t i = 0; i < Config::DROPLET_COUNT; ++i) {
+    Droplet& droplet = _droplets[i];
+    if (!droplet.active && spawnWindowOpen &&
+        timeReached(now, droplet.nextSpawnAt)) {
+      spawnDroplet(droplet, now);
+    }
+
+    if (droplet.active && now - droplet.lastUpdateAt >= Config::DROPLET_FRAME_INTERVAL_MS) {
+      const uint32_t deltaMs = now - droplet.lastUpdateAt;
+      const float dt = deltaMs / 1000.0f;
+      droplet.lastUpdateAt = now;
+      droplet.velocity += Config::DROPLET_GRAVITY_PX_S2 * dt;
+      droplet.position += droplet.velocity * dt;
+      if (droplet.position >= Config::COLUMN_LED_COUNT - 1) {
+        droplet.position = Config::COLUMN_LED_COUNT - 1;
+        droplet.active = false;
+        _impactBrightness = 255;
+        _impactLastUpdateAt = now;
+        droplet.nextSpawnAt = now + random(Config::DROPLET_SPAWN_MIN_MS,
+                                            (long)Config::DROPLET_SPAWN_MAX_MS + 1);
+      }
+    }
+    if (droplet.active) allFinished = false;
+  }
+  if (_impactBrightness > 0) allFinished = false;
+  return allFinished;
 }
 
 void Effects::onOffTrigger(uint32_t now) {
   if (_stage == Mode1Stage::Off || _stage == Mode1Stage::AnimateOut) {
-    startColumnRising(now);
+    startPoweringOn(now);
   } else {
     startAnimateOut(now);
   }
 }
 
 void Effects::update(uint32_t now) {
-  const uint32_t elapsed = now - _stageStartedAt;
-  const int32_t belowColumn = -(int32_t)Config::WIDTH_CURVE * 256L;
-  const int32_t aboveColumn = (int32_t)Config::COLUMN_LED_COUNT * 256L;
+  if (_headImpactBrightness > 0 && now - _headImpactLastUpdateAt >= Config::DROPLET_FRAME_INTERVAL_MS) {
+    const uint32_t deltaMs = now - _headImpactLastUpdateAt;
+    const uint16_t fade = (uint32_t)255 * deltaMs / Config::HLED_IMPACT_DIM_TIME_MS;
+    _headImpactBrightness = fade >= _headImpactBrightness ? 0 : _headImpactBrightness - fade;
+    _headImpactLastUpdateAt = now;
+  }
 
   switch (_stage) {
     case Mode1Stage::Off:
     case Mode1Stage::HeadSteady:
       return;
 
-    case Mode1Stage::ColumnRising:
-      if (elapsed >= Config::COLUMN_UP_TIME_MS) {
-        _curveOriginQ8 = aboveColumn;
-        const uint32_t fadeStartedAt = _stageStartedAt + Config::COLUMN_UP_TIME_MS;
-        startHeadFadeUp(fadeStartedAt);
-        const uint32_t fadeElapsed = now - fadeStartedAt;
+    case Mode1Stage::PoweringOn: {
+      const uint32_t columnElapsed = now - _stageStartedAt;
+      if (columnElapsed >= Config::COLUMN_UP_TIME_MS) {
+        _powerOnDropletPosition = Config::COLUMN_LED_COUNT - 1;
+        _powerOnDropletActive = false;
+        if (!_headImpactTriggered) {
+          _headImpactBrightness = 255;
+          _headImpactLastUpdateAt = _stageStartedAt + Config::COLUMN_UP_TIME_MS;
+          _headImpactTriggered = true;
+        }
+      } else {
+        const uint16_t progress = (uint32_t)columnElapsed * 256 / Config::COLUMN_UP_TIME_MS;
+        const uint16_t eased = easeOutCubicQ8(progress);
+        _powerOnDropletPosition = (float)(Config::COLUMN_LED_COUNT - 1) * eased / 256.0f;
+        _powerOnDropletActive = true;
+      }
+
+      if (!_headFadeStarted && timeReached(now, _headFadeStartedAt)) {
+        _headFadeStarted = true;
+      }
+      bool fadeUpDone = false;
+      if (_headFadeStarted) {
+        const uint32_t fadeElapsed = now - _headFadeStartedAt;
         if (fadeElapsed >= Config::HL_DIM_TIME_MS) {
           _hlPercent = Config::HL_ON_PERCENT;
-          _stage = Mode1Stage::HeadSteady;
+          fadeUpDone = true;
         } else {
           _hlPercent = (uint32_t)Config::HL_ON_PERCENT * fadeElapsed / Config::HL_DIM_TIME_MS;
         }
-      } else {
-        const uint16_t progress = (uint32_t)elapsed * 256 / Config::COLUMN_UP_TIME_MS;
-        const uint16_t eased = easeOutCubicQ8(progress);
-        _curveOriginQ8 = belowColumn + (aboveColumn - belowColumn) * eased / 256;
       }
-      break;
-
-    case Mode1Stage::HeadFadingUp:
-      if (elapsed >= Config::HL_DIM_TIME_MS) {
-        _hlPercent = Config::HL_ON_PERCENT;
+      if (columnElapsed >= Config::COLUMN_UP_TIME_MS && fadeUpDone) {
         _stage = Mode1Stage::HeadSteady;
-      } else {
-        _hlPercent = (uint32_t)Config::HL_ON_PERCENT * elapsed / Config::HL_DIM_TIME_MS;
-      }
-      break;
-
-    case Mode1Stage::AnimateOut: {
-      if (elapsed >= Config::COLUMN_DOWN_TIME_MS) {
-        _curveOriginQ8 = belowColumn;
-      } else {
-        const uint16_t progress = (uint32_t)elapsed * 256 / Config::COLUMN_DOWN_TIME_MS;
-        const uint16_t eased = easeInCubicQ8(progress);
-        _curveOriginQ8 = aboveColumn - (aboveColumn - belowColumn) * eased / 256;
-      }
-      if (elapsed >= Config::HL_DIM_TIME_MS) {
-        _hlPercent = 0;
-      } else {
-        _hlPercent = _fadeStartPercent - (uint32_t)_fadeStartPercent * elapsed / Config::HL_DIM_TIME_MS;
-      }
-      if (elapsed >= Config::COLUMN_DOWN_TIME_MS && elapsed >= Config::HL_DIM_TIME_MS) {
-        _stage = Mode1Stage::Off;
       }
       break;
     }
-  }
-}
 
-bool Effects::columnCurveActive() const {
-  return _stage == Mode1Stage::ColumnRising || _stage == Mode1Stage::AnimateOut;
+    case Mode1Stage::AnimateOut: {
+      const uint32_t fadeElapsed = now - _stageStartedAt;
+      const bool fadeDone = _fadeStartPercent == 0 || fadeElapsed >= Config::HL_DIM_TIME_MS;
+      if (fadeDone) {
+        _hlPercent = 0;
+      } else {
+        _hlPercent = _fadeStartPercent - (uint32_t)_fadeStartPercent * fadeElapsed / Config::HL_DIM_TIME_MS;
+      }
+
+      if (timeReached(now, _columnDownStartedAt)) {
+        if (!_dropletRunStarted) beginDropletRun(now);
+      }
+      const bool columnDownDone = _dropletRunStarted && updateDropletRun(now);
+      if (fadeDone && columnDownDone) _stage = Mode1Stage::Off;
+      break;
+    }
+  }
 }

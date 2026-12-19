@@ -12,7 +12,7 @@ void LampController::begin(uint32_t now) {
     _g4.setBrightness(0);
     return;
   }
-  _leds.render(_effects, _brightness);
+  _leds.render(_effects, _brightness, now);
 }
 void LampController::update(uint32_t now) {
   if (Config::COLUMN_SWEEP_DEBUG_MODE) {
@@ -37,7 +37,7 @@ void LampController::update(uint32_t now) {
     _brightness = (uint8_t)constrain(next, 0, 255);
   }
   _effects.update(now);
-  _leds.render(_effects, _brightness);
+  _leds.render(_effects, _brightness, now);
   const uint8_t g4 = _effects.active()
       ? (uint32_t)_effects.hlPercent() * _brightness * Config::G4_MAX_BRIGHTNESS / (100UL * 255UL)
       : 0;

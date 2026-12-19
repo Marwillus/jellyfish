@@ -15,18 +15,44 @@ namespace Config
     constexpr uint16_t COLUMN_LED_COUNT = 48;
     constexpr uint16_t HEAD_LED_COUNT = 20;
 
-    // Mode 1 sequence times; column-down and HL fade-out start together on OFF.
+    // Mode 1 sequence times; the up-fade follows column-up and column-down follows the off-fade.
     constexpr uint16_t COLUMN_UP_TIME_MS = 600;
     constexpr uint16_t HL_DIM_TIME_MS = 1200;
     constexpr uint16_t COLUMN_DOWN_TIME_MS = 1000;
+    // Positive offsets start early, zero aligns with the previous end, negative offsets start late.
+    constexpr int16_t HL_FADE_UP_START_OFFSET_MS = 0;    // Relative to the end of column-up.
+    constexpr int16_t COLUMN_DOWN_START_OFFSET_MS = 400; // Relative to the end of HL dim-down.
 
-    // Mode 1 curve profile: width is its number of points; values set each point's relative brightness.
-    constexpr uint8_t WIDTH_CURVE = 4;
-    constexpr uint8_t COLUMN_CURVE_PROFILE_PERCENT[WIDTH_CURVE] = {10, 100, 10, 0};
-    // Overall curve peak, scaled against LED_MAX_BRIGHTNESS.
-    constexpr uint8_t HEIGHT_CURVE_PERCENT = 100;
     // HL_ON_PERCENT is relative to each light's configured output limit.
     constexpr uint8_t HL_ON_PERCENT = 80;
+    // Blue-white flash on all HLEDs when the power-on droplet hits the head.
+    constexpr uint16_t HLED_IMPACT_DIM_TIME_MS = 500;
+
+    // HLED ocean underlay: RGB tunes white temperature; the W channel supplies the white base.
+    constexpr uint8_t HLED_BASE_R = 160;
+    constexpr uint8_t HLED_BASE_G = 175;
+    constexpr uint8_t HLED_BASE_B = 200;
+    constexpr uint8_t HLED_BASE_W = 220;
+    // Blue patch drifts between random targets and wraps around the circular HLED strip.
+    constexpr uint16_t HLED_BLUE_TARGET_MIN_MS = 2500;
+    constexpr uint16_t HLED_BLUE_TARGET_MAX_MS = 6000;
+    constexpr float HLED_BLUE_MOVE_RATE_PER_S = 0.25f;
+    constexpr float HLED_BLUE_PATCH_SIGMA_SQ = 18.0f;
+    constexpr uint8_t HLED_BLUE_PATCH_MAX_INTENSITY = 50;
+    constexpr uint8_t HLED_BLUE_PATCH_G = 50;
+    constexpr uint8_t HLED_BLUE_PATCH_B = 180;
+
+    // Column-down droplet shower; the configured duration is the spawn window.
+    constexpr uint8_t DROPLET_COUNT = 3;
+    constexpr uint16_t DROPLET_FRAME_INTERVAL_MS = 20;
+    constexpr uint16_t DROPLET_SPAWN_MIN_MS = 200;
+    constexpr uint16_t DROPLET_SPAWN_MAX_MS = 500;
+    constexpr float DROPLET_GRAVITY_PX_S2 = 89.0f;
+    constexpr uint16_t DROPLET_VELOCITY_MIN_CENTI_PX_S = 300;
+    constexpr uint16_t DROPLET_VELOCITY_MAX_CENTI_PX_S = 1200;
+    constexpr uint8_t DROPLET_TRAIL_LENGTH_PX = 6;
+    // Time for the bottom CL impact pixel to fade completely after a droplet lands.
+    constexpr uint16_t IMPACT_DIM_TIME_MS = 900;
 
     // Keep true while debugging the column strip. Set false to restore normal controls/effects.
     constexpr bool COLUMN_SWEEP_DEBUG_MODE = false;
