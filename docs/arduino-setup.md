@@ -17,7 +17,7 @@ For a Nano clone, the bootloader may differ. If upload fails with a programmer/b
 
 ## 3. Wire the controller and lamp
 
-Wire with power disconnected. Use the pin assignment in the README:
+Wire with power disconnected. Use the [P1 pin map](hardware.md#p1-pin-map):
 
 | Nano pin | Connect to |
 | --- | --- |
@@ -75,9 +75,9 @@ Exit the monitor with **Ctrl+C**. This baseline does not print serial messages, 
 ## 5. Current baseline behavior
 
 - Mode 1 runs a white CL curve upward, fades HL up to 80%, and holds HL steady.
-- A short encoder press starts Mode 1 or begins its HL fade and falling-droplet shutdown sequence.
+- A short encoder press starts Mode 1 or begins its concurrent HL fade and CL falling-droplet shutdown sequence.
 - Turning the encoder adjusts brightness.
 - LED and G4 output limits are set in `src/config.h`.
 - Modes 2 and 3 are TBD. See [Lighting Modes](modes.md) for the Mode 1 sequence.
 
-The RGBW pixels are driven through Adafruit NeoPixel. The README lists FastLED as the preferred candidate, but its RGBW support must be validated; this baseline avoids pretending the additional white LED die is an RGB channel. The specific strip revision, signal ordering, electrical power budget and physical setup still need hardware verification.
+The RGBW pixels are driven through Adafruit NeoPixel. See [Software Architecture](architecture.md#stack) for the library decision and validation notes. Confirm the specific strip revision, signal ordering, electrical power budget, and physical setup before final installation.

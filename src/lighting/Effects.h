@@ -7,8 +7,7 @@ enum class Mode1Stage : uint8_t {
   ColumnRising,
   HeadFadingUp,
   HeadSteady,
-  HeadFadingDown,
-  ColumnDroplet
+  AnimateOut
 };
 
 class Effects {
@@ -26,11 +25,10 @@ class Effects {
  private:
   void startColumnRising(uint32_t now);
   void startHeadFadeUp(uint32_t now);
-  void startHeadFadeDown(uint32_t now);
-  void startColumnDroplet(uint32_t now);
+  void startAnimateOut(uint32_t now);
   Mode1Stage _stage = Mode1Stage::Off;
-  int32_t _curveOriginQ8 = 0;
-  uint8_t _hlPercent = 0;
-  uint8_t _fadeStartPercent = 0;
-  uint32_t _stageStartedAt = 0;
+  int32_t _curveOriginQ8 = 0; // Fractional curve start coordinate; can sit outside the CL.
+  uint8_t _hlPercent = 0; // Shared HLED and GL level as a percentage of their configured caps.
+  uint8_t _fadeStartPercent = 0; // HL level captured when animate-out begins.
+  uint32_t _stageStartedAt = 0; // millis() timestamp for the current phase.
 };
