@@ -1,6 +1,6 @@
 # Setting up the Arduino Nano
 
-This project uses PlatformIO in Visual Studio Code and targets the P1 Arduino Nano with an ATmega328P. PlatformIO identifies this board as `nanoatmega328` ([board reference](https://docs.platformio.org/en/latest/boards/atmelavr/nanoatmega328.html)).
+This project uses PlatformIO in Visual Studio Code and targets the P1 Arduino Nano with an ATmega328P and new bootloader. PlatformIO identifies this board as `nanoatmega328new` ([board reference](https://docs.platformio.org/en/latest/boards/atmelavr/nanoatmega328new.html)).
 
 ## 1. Install the tools
 
@@ -21,7 +21,7 @@ Wire with power disconnected. Use the pin assignment in the README:
 
 | Nano pin | Connect to |
 | --- | --- |
-| D2 | Shaft SK6812 data input (both back-to-back strips share this data signal) |
+| D2 | Column SK6812 data input (both back-to-back strips share this data signal) |
 | D3 | Head SK6812 data input |
 | D5 | MOSFET module input for G4 PWM |
 | D7 | KY-040 SW |
@@ -74,10 +74,10 @@ Exit the monitor with **Ctrl+C**. This baseline does not print serial messages, 
 
 ## 5. Current baseline behavior
 
-- A short encoder press toggles the lamp on and off.
-- Turning the encoder adjusts the shared brightness setting.
-- Shaft pixels advance one by one; after reaching the top, the head LEDs and G4 fade up and down together.
-- LED output is capped at about 50%; G4 output is capped at 100%. The G4 PWM output is zero while off.
-- A long press is recognized in the input module; switching to another lighting mode is pending definition of another mode.
+- Mode 1 runs a white CL curve upward, fades HL up to 80%, and holds HL steady.
+- A short encoder press starts Mode 1 or begins its HL fade and falling-droplet shutdown sequence.
+- Turning the encoder adjusts brightness.
+- LED and G4 output limits are set in `src/config.h`.
+- Modes 2 and 3 are TBD. See [Lighting Modes](modes.md) for the Mode 1 sequence.
 
 The RGBW pixels are driven through Adafruit NeoPixel. The README lists FastLED as the preferred candidate, but its RGBW support must be validated; this baseline avoids pretending the additional white LED die is an RGB channel. The specific strip revision, signal ordering, electrical power budget and physical setup still need hardware verification.

@@ -37,15 +37,15 @@ All addressable LED strips use SK6812 RGBW LEDs.
 
 | LED Channel |     Quantity |        LEDs | P1 Configuration         |
 | ----------- | -----------: | ----------: | ------------------------ |
-| Shaft       |     2 strips |    40 total | Shared data channel      |
+| Column       |     2 strips |    40 total | Shared data channel      |
 | Head        |      1 strip |    20 total | Independent data channel |
 | **Total**   | **3 strips** | **60 LEDs** | **2 logical channels**   |
 
-The two shaft strips are mounted back-to-back and must display identical effects.
+The two column strips are mounted back-to-back and must display identical effects.
 
-P1 uses one shared data signal for both shaft strips.
+P1 uses one shared data signal for both column strips.
 
-P2 may introduce separate data channels for the two shaft strips.
+P2 may introduce separate data channels for the two column strips.
 
 RGB and the dedicated white channel must be independently controllable.
 
@@ -87,7 +87,7 @@ All components must share a common ground.
 
 | Arduino Nano Pin | Component       | Function            |
 | ---------------- | --------------- | ------------------- |
-| D2               | Shaft LED strip | SK6812 data         |
+| D2               | Column LED strip | SK6812 data         |
 | D3               | Head LED strip  | SK6812 data         |
 | D5               | G4 MOSFET       | PWM output          |
 | D7               | KY-040 SW       | Encoder push button |
@@ -208,36 +208,33 @@ The KY-040 encoder is the only user input device in P1.
 
 ### 6.1 Short Press
 
-**Action:** Toggle the lamp on/off.
+**Action:** Start or stop the active mode.
 
 Expected behavior:
 
-- A short encoder press switches the lamp between ON and OFF.
+- In Mode 1, a short encoder press starts the sequence or begins its HL fade and CL droplet shutdown.
 - The application should retain its selected lighting mode when switching off and on, unless later requirements specify otherwise.
 
 ### 6.2 Long Press
 
-**Action:** Switch between lighting modes.
+**Action:** TBD.
 
 Expected behavior:
 
-- A long encoder press changes the active lighting mode.
+- Mode 1 is defined; Modes 2 and 3 are TBD.
+- See [Lighting Modes](docs/modes.md) for the Mode 1 sequence and configuration.
 - Mode switching must not block the main application loop.
 - Short and long presses must be reliably distinguished.
 
-The exact press duration threshold is TBD.
-
-### 6.3 Initial Lighting Behavior
-
-For the initial lighting mode, pixels jump along the shaft and reach the highest point. The head LED and G4 then brighten, with the LED brightness capped at 50%. The head LED and G4 follow the same behavior and timing, with their respective colors.
-
-The encoder rotation adjusts brightness. The maximum LED brightness is 50%; the G4 may reach 100%. When the lamp is OFF, G4 brightness is 0%.
+The long-press threshold is configured as 800 ms in `src/config.h`. Mode selection is TBD while Modes 2 and 3 are undefined.
 
 ### 6.3 Encoder Rotation
 
 **Action:** Adjust light brightness.
 
 Rotating the encoder dims or brightens the light. The exact adjustment step and whether this controls all channels together or separately can be refined during implementation.
+
+The Mode 1 animation sequence and its timing/curve settings are documented in [Lighting Modes](docs/modes.md).
 
 ## 7. Software Development Principles
 
@@ -277,7 +274,7 @@ The following principles apply throughout P1 and P2.
 P2 is intended to introduce the following improvements:
 
 - Migrate from Arduino Nano to ESP32-S3.
-- Introduce two independent shaft LED channels if required.
+- Introduce two independent column LED channels if required.
 - Replace the P1 input solution with a capacitive metal plate.
 - Re-evaluate the encoder hardware and pin configuration.
 - Validate and optimize RGBW LED output for ESP32-S3.
@@ -292,8 +289,9 @@ The following decisions remain open:
 
 | Topic                                  | Status         |
 | -------------------------------------- | -------------- |
-| Exact initial lighting effect details  | TBD            |
-| Encoder long-press threshold           | TBD            |
+| Mode 1 sequence details                | Defined in [Lighting Modes](docs/modes.md) |
+| Mode 2 and Mode 3 sequences            | TBD            |
+| Mode-selection gesture                 | TBD            |
 | RGBW FastLED compatibility on Nano     | Must validate  |
 | RGBW FastLED compatibility on ESP32-S3 | Must validate  |
 | P2 capacitive touch implementation     | TBD            |

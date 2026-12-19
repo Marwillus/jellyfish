@@ -14,4 +14,8 @@ class LampController {
   LedManager _leds;
   G4Controller _g4;
   uint8_t _brightness = 128;
+  uint16_t _debugPixel = 0;
+  int8_t _debugDirection = 1;
+  bool _debugSweepEnabled = true;
+  uint32_t _lastDebugStep = 0;
 };
