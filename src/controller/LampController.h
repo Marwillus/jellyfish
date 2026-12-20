@@ -19,7 +19,9 @@ class LampController {
   bool _debugSweepEnabled = true;
   uint32_t _lastDebugStep = 0;
   bool _brightnessPreviewActive = false;
+  bool _brightnessHoldPending = false;
   bool _consumeButtonRelease = false;
   uint32_t _brightnessPreviewStartedAt = 0;
   uint8_t _brightnessPreviewPercent = 0;
+  Config::LampMode _activeMode = Config::ACTIVE_MODE;
 };

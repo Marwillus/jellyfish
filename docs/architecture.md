@@ -49,10 +49,11 @@ src/
 
 - A short encoder press starts or stops the Mode 1 sequence. On stop, HL fades to zero immediately; the CL droplet start is timed relative to the end of that fade.
 - Encoder rotation adjusts the shared brightness setting.
+- Encoder brightness changes in `BRIGHTNESS_STEP` increments.
 - Brightness presets are brightness values used while `On`. The current off-state hold gesture selects a value before starting `PoweringOn`.
 - Animated pixels use `Config::ANIMATION_COLOR` by default. `Effects` has separate power-on, on-state, and power-off colors that a mode sequence can override.
-- Mode 1 is defined in [Lighting Modes](modes.md). Mode 2 and Mode 3, and the gesture for selecting modes, are TBD.
-- The long-press threshold is configured in `src/config.h`; mode selection has not yet been assigned to it.
+- Modes 1 and 2 are defined in [Lighting Modes](modes.md). `Config::ACTIVE_MODE` sets the startup mode. A long button hold in any active lifecycle state switches between them. Mode 3 is TBD.
+- A button hold while Off previews and selects global brightness.
 
 ## Development rules
 
@@ -66,7 +67,7 @@ src/
 
 ## Open items
 
-- Define Mode 2 and Mode 3 sequences and their selection behavior.
+- Define Mode 3 and its sequence behavior.
 - Validate RGBW library support and output behavior on both controller targets.
 - Confirm the actual strip revision, signal ordering, and power requirements.
 - Define the P2 capacitive touch implementation.

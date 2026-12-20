@@ -8,7 +8,7 @@ Firmware for a custom jellyfish lamp. The current prototype (P1) uses an Arduino
 | --- | --- |
 | [Hardware](docs/hardware.md) | P1 hardware, wiring, pin map, power, and P2 target |
 | [Architecture](docs/architecture.md) | Software layout, module responsibilities, development rules, and open items |
-| [Lighting modes](docs/modes.md) | Mode 1 sequence and the TBD mode definitions |
+| [Lighting modes](docs/modes.md) | Lifecycle, Mode 1 and Mode 2 sequences, and TBD Mode 3 |
 | [Arduino setup](docs/arduino-setup.md) | PlatformIO setup, build, upload, and monitor instructions |
 
 ## Instructions for coding agents

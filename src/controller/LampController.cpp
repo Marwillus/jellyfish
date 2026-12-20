@@ -29,7 +29,7 @@ void LampController::begin(uint32_t now) {
     _g4.setBrightness(0);
     return;
   }
-  _leds.render(_effects, _brightness, now);
+  _leds.render(_effects, _brightness, now, _activeMode);
 }
 void LampController::update(uint32_t now) {
   if (Config::COLUMN_SWEEP_DEBUG_MODE) {
@@ -49,9 +49,19 @@ void LampController::update(uint32_t now) {
   }
   const InputEvents events = _input.update(now);
   if (!_effects.active() && events.buttonDown) {
-    _brightnessPreviewActive = true;
+    _brightnessHoldPending = true;
     _brightnessPreviewStartedAt = now;
     _brightnessPreviewPercent = 0;
+  }
+  if (events.longPress) {
+    if (!_effects.active() && _brightnessHoldPending) {
+      _brightnessPreviewActive = true;
+      _brightnessHoldPending = false;
+    } else if (_effects.active()) {
+      _activeMode = _activeMode == Config::LampMode::Mode1
+          ? Config::LampMode::Mode2
+          : Config::LampMode::Mode1;
+    }
   }
 
   if (_brightnessPreviewActive) {
@@ -62,11 +72,7 @@ void LampController::update(uint32_t now) {
       _consumeButtonRelease = !events.buttonUp;
       _effects.onOffTrigger(now);
     } else if (events.buttonUp) {
-      // InputManager marks releases shorter than LONG_PRESS_MS as clicks.
-      // Keep the existing brightness for a click; only a hold selects the preview level.
-      if (!events.shortPress) {
-        _brightness = (uint16_t)_brightnessPreviewPercent * 255 / 100;
-      }
+      _brightness = (uint16_t)_brightnessPreviewPercent * 255 / 100;
       _brightnessPreviewActive = false;
       _effects.onOffTrigger(now);
     } else {
@@ -77,6 +83,7 @@ void LampController::update(uint32_t now) {
   } else if (events.buttonUp && _consumeButtonRelease) {
     _consumeButtonRelease = false;
   } else if (events.shortPress && !_consumeButtonRelease) {
+    _brightnessHoldPending = false;
     _effects.onOffTrigger(now);
   }
 
@@ -85,9 +92,9 @@ void LampController::update(uint32_t now) {
     _brightness = (uint8_t)constrain(next, 0, 255);
   }
   _effects.update(now);
-  _leds.render(_effects, _brightness, now);
-  const uint8_t g4 = _effects.active()
+  _leds.render(_effects, _brightness, now, _activeMode);
+  const uint8_t g4 = _activeMode == Config::LampMode::Mode2 ? 0 : (_effects.active()
       ? (uint32_t)_effects.hlPercent() * _brightness * Config::G4_MAX_BRIGHTNESS / (100UL * 255UL)
-      : 0;
+      : 0);
   _g4.setBrightness(g4);
 }

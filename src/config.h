@@ -4,6 +4,8 @@
 
 namespace Config
 {
+    enum class LampMode : uint8_t { Mode1, Mode2 };
+
     // P1 Nano pin assignments.
     constexpr uint8_t COLUMN_LED_PIN = 2;
     constexpr uint8_t HEAD_LED_PIN = 3;
@@ -16,8 +18,11 @@ namespace Config
     constexpr uint16_t COLUMN_LED_COUNT = 46;
     constexpr uint16_t HEAD_LED_COUNT = 20;
 
-    // Default tint for animated pixels. Individual sequences may override it.
-    constexpr AnimationColor ANIMATION_COLOR = {150, 220, 255, 40};
+    // Startup mode. A long button hold while On switches between Mode 1 and Mode 2.
+    constexpr LampMode ACTIVE_MODE = LampMode::Mode1;
+
+    // Warm yellow RGB with very little neutral white to compensate for the RGBW white die.
+    constexpr AnimationColor ANIMATION_COLOR = {255, 150, 45, 16};
 
     // Powering-on controls: travel time, steady HL target and fade-up scheduling.
     constexpr uint16_t COLUMN_UP_TIME_MS = 600;
@@ -33,8 +38,8 @@ namespace Config
     // On-state ocean controls: drift speed, patch width and patch strength.
     constexpr float HLED_BLUE_MOVE_RATE_PER_S = 0.25f;
     constexpr float HLED_BLUE_PATCH_SIGMA_SQ = 18.0f;
-    constexpr uint8_t HLED_BLUE_PATCH_MAX_INTENSITY = 50;
-    constexpr AnimationColor HLED_BASE_COLOR = {160, 175, 200, 220};
+    constexpr uint8_t HLED_BLUE_PATCH_MAX_INTENSITY = 100;
+    constexpr AnimationColor HLED_BASE_COLOR = ANIMATION_COLOR;
 
     // Keep true while debugging the column strip. Set false to restore normal controls/effects.
     constexpr bool COLUMN_SWEEP_DEBUG_MODE = false;
@@ -48,7 +53,7 @@ namespace Config
     constexpr uint16_t EFFECT_STEP_MS = 100; // Debug sweep step; Mode 1 uses the sequence times above.
     constexpr uint16_t BUTTON_DEBOUNCE_MS = 30;
     constexpr uint16_t LONG_PRESS_MS = 800;
-    constexpr uint8_t BRIGHTNESS_STEP = 5;
+    constexpr uint8_t BRIGHTNESS_STEP = 10;
     // Holding while off selects global brightness; the CL preview stays dim in the shared animation color.
     constexpr uint16_t BRIGHTNESS_PREVIEW_FULL_SCALE_MS = 2400;
     constexpr uint8_t BRIGHTNESS_PREVIEW_LEVEL = 80; // Peak animation color channel level out of 255.

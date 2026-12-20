@@ -7,7 +7,7 @@ class LedManager
 {
 public:
   void begin();
-  void render(const Effects &effects, uint8_t userBrightness, uint32_t now);
+  void render(const Effects &effects, uint8_t userBrightness, uint32_t now, Config::LampMode mode);
   void renderBrightnessPreview(uint8_t percent);
   void renderColumnSweep(uint16_t pixel, bool enabled);
 

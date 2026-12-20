@@ -56,11 +56,11 @@ void LedManager::updateOceanGlow(uint32_t now)
   _bluePosition += (_blueTargetPosition - _bluePosition) * blend;
 }
 
-void LedManager::render(const Effects &effects, uint8_t userBrightness, uint32_t now)
+void LedManager::render(const Effects &effects, uint8_t userBrightness, uint32_t now, Config::LampMode mode)
 {
   _column.clear();
   _head.clear();
-  updateOceanGlow(now);
+  if (mode == Config::LampMode::Mode2) updateOceanGlow(now);
   const uint8_t ledLimit = (uint16_t)userBrightness * Config::LED_MAX_BRIGHTNESS / 255;
 
   if (effects.powerOnDropletActive())
@@ -170,13 +170,16 @@ void LedManager::render(const Effects &effects, uint8_t userBrightness, uint32_t
     const float wrapDistance = Config::HEAD_LED_COUNT - distance;
     if (wrapDistance < distance)
       distance = wrapDistance;
-    const float intensity = expf(-(distance * distance) / Config::HLED_BLUE_PATCH_SIGMA_SQ);
-    const float patchAmount = intensity * Config::HLED_BLUE_PATCH_MAX_INTENSITY / 255.0f * baseScale;
-    const AnimationColor onColor = effects.onColor();
-    addChannel(red, onColor.r, patchAmount);
-    addChannel(green, onColor.g, patchAmount);
-    addChannel(blue, onColor.b, patchAmount);
-    addChannel(white, onColor.w, patchAmount);
+    if (mode == Config::LampMode::Mode2)
+    {
+      const float intensity = expf(-(distance * distance) / Config::HLED_BLUE_PATCH_SIGMA_SQ);
+      const float patchAmount = intensity * Config::HLED_BLUE_PATCH_MAX_INTENSITY / 255.0f * baseScale;
+      const AnimationColor onColor = effects.onColor();
+      addChannel(red, onColor.r, patchAmount);
+      addChannel(green, onColor.g, patchAmount);
+      addChannel(blue, onColor.b, patchAmount);
+      addChannel(white, onColor.w, patchAmount);
+    }
 
     const float impactScale = (ledLimit / 255.0f) * (effects.headImpactBrightness() / 255.0f);
     addChannel(red, impactColor.r, impactScale);
