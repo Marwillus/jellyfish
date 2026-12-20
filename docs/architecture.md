@@ -40,8 +40,8 @@ src/
 - `main.cpp` initializes the controller and calls its update loop.
 - `config.h` centralizes pin assignments, LED counts, brightness limits, and timing/animation settings.
 - `InputManager` reads and debounces the rotary encoder and reports input events.
-- `LampController` owns the lamp sequence and coordinates input, lighting, and GL output.
-- `Effects` advances animation and mode state without blocking.
+- `LampController` owns lamp input and brightness, then coordinates lighting and GL output.
+- `Effects` advances the four lifecycle states `PoweringOn`, `On`, `PoweringOff`, and `Off` without blocking. Mode 1 supplies the sequence behavior for those states.
 - `LedManager` renders RGBW output to CL and HLED.
 - `G4Controller` controls GL through the MOSFET PWM output.
 
@@ -49,6 +49,8 @@ src/
 
 - A short encoder press starts or stops the Mode 1 sequence. On stop, HL fades to zero immediately; the CL droplet start is timed relative to the end of that fade.
 - Encoder rotation adjusts the shared brightness setting.
+- Brightness presets are brightness values used while `On`. The current off-state hold gesture selects a value before starting `PoweringOn`.
+- Animated pixels use `Config::ANIMATION_COLOR` by default. `Effects` has separate power-on, on-state, and power-off colors that a mode sequence can override.
 - Mode 1 is defined in [Lighting Modes](modes.md). Mode 2 and Mode 3, and the gesture for selecting modes, are TBD.
 - The long-press threshold is configured in `src/config.h`; mode selection has not yet been assigned to it.
 
@@ -57,7 +59,7 @@ src/
 1. Keep the main loop non-blocking; use `millis()` for timing and animation.
 2. Keep hardware access, input handling, controller logic, and lighting effects in their respective modules.
 3. Keep hardware-specific details behind module interfaces so the application can move to P2.
-4. Put pin numbers, LED counts, timing, and brightness limits in `src/config.h` instead of scattering constants through the code.
+4. Put hardware values and the small set of useful sequence tuning controls in `src/config.h`. Keep detailed animation constants beside the effect implementation.
 5. Prefer straightforward code and data structures over unnecessary abstractions.
 6. Implement and validate one functional change at a time.
 7. Keep P1 implementation separate from P2 plans.
