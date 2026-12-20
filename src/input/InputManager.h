@@ -3,6 +3,8 @@
 
 struct InputEvents {
   int8_t brightnessSteps = 0;
+  bool buttonDown = false;
+  bool buttonUp = false;
   bool shortPress = false;
   bool longPress = false;
 };

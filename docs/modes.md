@@ -20,6 +20,8 @@ Mode 1 uses a blue-white droplet with a fading blue trail for power-on and anima
 7. Each droplet leaves a blue fading trail. When it reaches the bottom, CL pixel 0 glows blue-white and dims to off; no wave travels back up the CL.
 8. HL fades to 0 independently. After the spawn window ends, all active drops finish, and pixel 0 has dimmed out, the lamp is fully off.
 
+When the lamp is fully off, press and hold the encoder button to choose global brightness. A soft white glow moves from pixel 0 to the end using `easeInSine`, leaving the pixels behind it lit at raw channel level 20/255. Releasing before it reaches the end stores the reached level (0–100%) as global brightness and starts the normal power-on sequence. Reaching the final pixel sets brightness to 100% and starts power-up immediately, even while the button remains held.
+
 The power-on droplet uses `COLUMN_UP_TIME_MS` and `easeOutCubic`: it starts quickly and slows as it reaches HLED. HL uses `HL_DIM_TIME_MS` for its fade up and fade down. Column-down uses a gravity-driven droplet shower and a dimming impact glow at pixel 0.
 
 Sequence offsets use milliseconds relative to the previous animation's end: `10` starts 10 ms before the end, `0` aligns exactly with the end, and `-20` starts 20 ms after the end.
@@ -34,6 +36,8 @@ Values are in `src/config.h`:
 - `HL_FADE_UP_START_OFFSET_MS`: start offset for HL fade-up relative to column-up ending.
 - `COLUMN_DOWN_START_OFFSET_MS`: start offset for column-down relative to HL fade-down ending.
 - `HL_ON_PERCENT`: steady HL level after the droplet reaches HLED.
+- `BRIGHTNESS_PREVIEW_FULL_SCALE_MS`: hold duration for the preview to fill the whole CL; the preview uses `easeInSine` easing.
+- `BRIGHTNESS_PREVIEW_WHITE_LEVEL`: raw 0–255 white channel level used by the dim preview.
 - `HLED_IMPACT_DIM_TIME_MS`: fade time for the HLED flash when the droplet arrives.
 - Droplet settings in `src/config.h` control count, update interval, spawn range, gravity, initial velocity range, trail length, and the pixel 0 impact dim time.
 - `HLED_BASE_R/G/B/W`: white base mix across all HLEDs; adjust RGB relative to W to tune its warmth.

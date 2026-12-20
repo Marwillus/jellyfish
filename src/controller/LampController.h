@@ -18,4 +18,8 @@ class LampController {
   int8_t _debugDirection = 1;
   bool _debugSweepEnabled = true;
   uint32_t _lastDebugStep = 0;
+  bool _brightnessPreviewActive = false;
+  bool _consumeButtonRelease = false;
+  uint32_t _brightnessPreviewStartedAt = 0;
+  uint8_t _brightnessPreviewPercent = 0;
 };

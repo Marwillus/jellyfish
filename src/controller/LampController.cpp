@@ -1,5 +1,22 @@
 #include "LampController.h"
 #include "../config.h"
+#include <math.h>
+
+namespace {
+uint16_t easeInSineQ8(uint16_t progress) {
+  const float normalized = progress / 256.0f;
+  const float eased = 1.0f - cosf(normalized * 1.57079632679f);
+  return (uint16_t)(eased * 256.0f + 0.5f);
+}
+
+uint8_t brightnessPreviewPercent(uint32_t elapsedMs) {
+  const uint16_t duration = Config::BRIGHTNESS_PREVIEW_FULL_SCALE_MS;
+  const uint16_t linear = duration == 0 || elapsedMs >= duration
+      ? 256
+      : (uint32_t)elapsedMs * 256 / duration;
+  return (uint32_t)easeInSineQ8(linear) * 100 / 256;
+}
+}
 
 void LampController::begin(uint32_t now) {
   _input.begin();
@@ -31,7 +48,38 @@ void LampController::update(uint32_t now) {
     return;
   }
   const InputEvents events = _input.update(now);
-  if (events.shortPress) _effects.onOffTrigger(now);
+  if (!_effects.active() && events.buttonDown) {
+    _brightnessPreviewActive = true;
+    _brightnessPreviewStartedAt = now;
+    _brightnessPreviewPercent = 0;
+  }
+
+  if (_brightnessPreviewActive) {
+    _brightnessPreviewPercent = brightnessPreviewPercent(now - _brightnessPreviewStartedAt);
+    if (_brightnessPreviewPercent >= 100) {
+      _brightness = 255;
+      _brightnessPreviewActive = false;
+      _consumeButtonRelease = !events.buttonUp;
+      _effects.onOffTrigger(now);
+    } else if (events.buttonUp) {
+      // InputManager marks releases shorter than LONG_PRESS_MS as clicks.
+      // Keep the existing brightness for a click; only a hold selects the preview level.
+      if (!events.shortPress) {
+        _brightness = (uint16_t)_brightnessPreviewPercent * 255 / 100;
+      }
+      _brightnessPreviewActive = false;
+      _effects.onOffTrigger(now);
+    } else {
+      _leds.renderBrightnessPreview(_brightnessPreviewPercent);
+      _g4.setBrightness(0);
+      return;
+    }
+  } else if (events.buttonUp && _consumeButtonRelease) {
+    _consumeButtonRelease = false;
+  } else if (events.shortPress && !_consumeButtonRelease) {
+    _effects.onOffTrigger(now);
+  }
+
   if (events.brightnessSteps != 0) {
     const int16_t next = (int16_t)_brightness + events.brightnessSteps * Config::BRIGHTNESS_STEP;
     _brightness = (uint8_t)constrain(next, 0, 255);

@@ -17,8 +17,8 @@ namespace Config
 
     // Mode 1 sequence times; the up-fade follows column-up and column-down follows the off-fade.
     constexpr uint16_t COLUMN_UP_TIME_MS = 600;
-    constexpr uint16_t HL_DIM_TIME_MS = 1200;
-    constexpr uint16_t COLUMN_DOWN_TIME_MS = 1000;
+    constexpr uint16_t HL_DIM_TIME_MS = 600;
+    constexpr uint16_t COLUMN_DOWN_TIME_MS = 800;
     // Positive offsets start early, zero aligns with the previous end, negative offsets start late.
     constexpr int16_t HL_FADE_UP_START_OFFSET_MS = 0;    // Relative to the end of column-up.
     constexpr int16_t COLUMN_DOWN_START_OFFSET_MS = 400; // Relative to the end of HL dim-down.
@@ -67,4 +67,7 @@ namespace Config
     constexpr uint16_t BUTTON_DEBOUNCE_MS = 30;
     constexpr uint16_t LONG_PRESS_MS = 800;
     constexpr uint8_t BRIGHTNESS_STEP = 5;
+    // Holding while off selects global brightness; the CL preview itself stays dim white.
+    constexpr uint16_t BRIGHTNESS_PREVIEW_FULL_SCALE_MS = 2400;
+    constexpr uint8_t BRIGHTNESS_PREVIEW_WHITE_LEVEL = 20; // Raw RGBW channel level out of 255.
 }

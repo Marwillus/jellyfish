@@ -75,7 +75,7 @@ Exit the monitor with **Ctrl+C**. This baseline does not print serial messages, 
 ## 5. Current baseline behavior
 
 - Mode 1 sends a blue-white droplet up the CL into HLED, fades HL up to 80%, and holds HL steady with a white HLED base and moving blue undertone.
-- A short encoder press starts Mode 1 or begins its HL fade and timed CL falling-droplet shutdown sequence.
+- A short encoder press starts Mode 1 or begins its HL fade and timed CL falling-droplet shutdown sequence. While fully off, press and hold to set brightness: the CL fills in eased dim white, and release stores the reached brightness before starting power-up.
 - Turning the encoder adjusts brightness.
 - LED and G4 output limits are set in `src/config.h`.
 - Modes 2 and 3 are TBD. See [Lighting Modes](modes.md) for the Mode 1 sequence.

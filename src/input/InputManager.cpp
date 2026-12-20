@@ -30,8 +30,12 @@ InputEvents InputManager::update(uint32_t now) {
     if (_stableButtonState == LOW) {
       _pressedAt = now;
       _longPressSent = false;
+      events.buttonDown = true;
     } else if (!_longPressSent) {
+      events.buttonUp = true;
       events.shortPress = true;
+    } else {
+      events.buttonUp = true;
     }
   }
   if (_stableButtonState == LOW && !_longPressSent && now - _pressedAt >= Config::LONG_PRESS_MS) {
