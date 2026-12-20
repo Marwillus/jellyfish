@@ -76,7 +76,7 @@ Exit the monitor with **Ctrl+C**. This baseline does not print serial messages, 
 
 - Mode 1 sends a warm-white droplet up the CL into HLED, fades HL up to 80%, and holds HL steady with a warm-white HLED base and moving color patch.
 - A short encoder press starts Mode 1 or begins its HL fade and timed CL falling-droplet shutdown sequence. While fully off, press and hold to set brightness: the CL preview moves a dim quadratic Bézier profile in the shared animation color, and release stores the reached brightness before starting power-up.
-- Turning the encoder adjusts brightness in steps of 10.
+- Turning the encoder adjusts brightness by the `BRIGHTNESS_STEP` value in `src/config.h`.
 - LED and G4 output limits are set in `src/config.h`.
 - `Config::ACTIVE_MODE` in `src/config.h` selects the startup mode. A long encoder-button hold while the lamp is active toggles Mode 1 and Mode 2. Mode 2 keeps the CL/HLED animations and disables GL. Mode 3 is TBD. See [Lighting Modes](modes.md) for details.
 

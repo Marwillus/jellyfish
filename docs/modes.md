@@ -11,7 +11,7 @@ The lamp moves through `PoweringOn`, `On`, `PoweringOff`, and `Off`. Each mode c
 
 ## Lifecycle and mode sequences
 
-The lifecycle decides which phase the lamp is in. The selected mode supplies the animation for each active phase. Mode 1 is defined below. Mode 2 copies Mode 1 and leaves GL off. Mode 3 remains TBD. `ACTIVE_MODE` in `src/config.h` sets the startup mode. A long button hold toggles between Mode 1 and Mode 2 whenever the lamp is not `Off`.
+The lifecycle decides which phase the lamp is in. The selected mode supplies the animation for each active phase. Mode 1 is defined below. Mode 2 reuses its power sequences, adds an aurora during `On`, and leaves GL off. Mode 3 remains TBD. `ACTIVE_MODE` in `src/config.h` sets the startup mode. A long button hold toggles between Mode 1 and Mode 2 whenever the lamp is not `Off`.
 
 ```mermaid
 flowchart LR
@@ -30,14 +30,14 @@ flowchart LR
   PoweringOff -->|ON trigger| PoweringOn
 
   Mode1[Mode 1 sequences defined]
-  Mode2[Mode 2 copies Mode 1, GL off]
+  Mode2[Mode 2 aurora, GL off]
   Mode3[Mode 3 sequences TBD]
   Mode1 -. supplies animation .-> PoweringOn
   Mode1 -. supplies animation .-> On
   Mode1 -. supplies animation .-> PoweringOff
-  Mode2 -. uses Mode 1 sequence .-> PoweringOn
-  Mode2 -. uses Mode 1 sequence .-> On
-  Mode2 -. uses Mode 1 sequence .-> PoweringOff
+  Mode2 -. reuses Mode 1 sequence .-> PoweringOn
+  Mode2 -. adds aurora sequence .-> On
+  Mode2 -. reuses Mode 1 sequence .-> PoweringOff
   Mode3 -. future sequence .-> PoweringOn
   Mode3 -. future sequence .-> On
   Mode3 -. future sequence .-> PoweringOff
@@ -46,13 +46,13 @@ flowchart LR
 | Lifecycle state | Mode 1 | Mode 2 | Mode 3 |
 | --- | --- | --- | --- |
 | `PoweringOn` | Droplet travels up the CL and HL fades up | Same CL/HLED animation, GL off | TBD |
-| `On` | Warm-white HLED base and brightness setting | Stronger moving HLED patch, GL off | TBD |
+| `On` | Warm-white HLED base and brightness setting | Moving aurora on CL, stronger HLED patch, GL off | TBD |
 | `PoweringOff` | HL fades down and CL droplets fall | Same CL/HLED animation, GL off | TBD |
 | `Off` | LEDs and GL are off | LEDs and GL are off | TBD |
 
 Brightness presets set the `On` brightness. Holding the button while fully off previews and selects a brightness, then starts the `PoweringOn` sequence. Holding the button while the lamp is in any active lifecycle state switches between Mode 1 and Mode 2.
 
-Modes 1 and 2 use the same warm-white animation color and sequences. Whenever HL is on, all 20 HLEDs retain a warm-white base. Mode 1 has no ocean patch. Mode 2 adds a stronger moving patch in the shared animation color. The GL remains white by hardware in Mode 1 and stays off in Mode 2.
+Modes 1 and 2 use the same warm-white animation color and power sequences. Whenever HL is on, all 20 HLEDs retain a warm-white base. Mode 1 has no ocean patch. In its `On` state, Mode 2 renders a moving aurora palette across the CL and adds a stronger moving patch to HLED. The GL remains white by hardware in Mode 1 and stays off in Mode 2.
 
 ## Mode 1: column bounce, HL hold, and droplet shutdown
 
@@ -101,7 +101,9 @@ The sequence settings are defined in `src/config.h`:
 
 ## Mode 2: CL and HLED only
 
-Mode 2 copies Mode 1's power-on, on-state, and power-off sequences. Its G4 output stays at zero in every lifecycle state. Select it with a long button hold while the lamp is active. `Config::ACTIVE_MODE` chooses which mode starts after reset.
+Mode 2 reuses Mode 1's power-on and power-off sequences and keeps its warm-white HLED base. Its G4 output stays at zero in every lifecycle state. Select it with a long button hold while the lamp is active. `Config::ACTIVE_MODE` chooses which mode starts after reset.
+
+While Mode 2 is `On`, the CL shows a slowly drifting aurora palette with green, teal, cyan, and occasional violet tones. A second moving color field modulates brightness to create curtain-like waves. An irregular soft cutoff keeps the lower 30–40% dark at one end of its drift and moves the zero-brightness threshold up to 50–75% of the column at the other end. A five-pixel fade softens the moving edge. This uses the project's NeoPixel renderer and leaves the Mode 1 sequences unchanged.
 
 ## Mode 3: TBD
 
