@@ -25,10 +25,12 @@ void LedOutput::begin()
   _head.show();
 }
 
-void LedOutput::render(const LampLifecycle &effects, uint8_t userBrightness, uint32_t now, Config::LampMode mode)
+void LedOutput::render(const LampLifecycle &effects, uint8_t userBrightness, uint32_t now, Config::LampMode mode,
+                       uint8_t hlFadePercent, uint16_t columnKeepFrom, bool modeTransition, bool forceModeFrame)
 {
-  if (mode == Config::LampMode::Mode2 && _mode2FrameRendered &&
-      (uint32_t)(now - _lastMode2FrameAt) < 20) return;
+  const uint16_t mode2FrameInterval = modeTransition ? 10 : 20;
+  if (!forceModeFrame && mode == Config::LampMode::Mode2 && _mode2FrameRendered &&
+      (uint32_t)(now - _lastMode2FrameAt) < mode2FrameInterval) return;
   if (mode == Config::LampMode::Mode2) {
     _lastMode2FrameAt = now;
     _mode2FrameRendered = true;
@@ -39,7 +41,8 @@ void LedOutput::render(const LampLifecycle &effects, uint8_t userBrightness, uin
   modeEffects.update(now);
   const ModePalette palette = modeEffects.palette();
   const AnimationColor headBaseColor = modeEffects.headBaseColor(effects.state());
-  const uint8_t ledLimit = (uint16_t)userBrightness * Config::LED_MAX_BRIGHTNESS / 255;
+  const uint8_t columnLedLimit = (uint16_t)userBrightness * Config::LED_MAX_BRIGHTNESS / 255;
+  const uint8_t headLedLimit = (uint16_t)columnLedLimit * hlFadePercent / 100;
 
   if (effects.powerOnDropletActive())
   {
@@ -70,10 +73,10 @@ void LedOutput::render(const LampLifecycle &effects, uint8_t userBrightness, uin
         addChannel(white, color.w, head);
       }
       _column.setPixelColor(pixel, _column.Color(
-                                       (uint8_t)(red * ledLimit / 255),
-                                       (uint8_t)(green * ledLimit / 255),
-                                       (uint8_t)(blue * ledLimit / 255),
-                                       (uint8_t)(white * ledLimit / 255)));
+                                       (uint8_t)(red * columnLedLimit / 255),
+                                       (uint8_t)(green * columnLedLimit / 255),
+                                       (uint8_t)(blue * columnLedLimit / 255),
+                                       (uint8_t)(white * columnLedLimit / 255)));
     }
   }
 
@@ -127,16 +130,16 @@ void LedOutput::render(const LampLifecycle &effects, uint8_t userBrightness, uin
       }
 
       _column.setPixelColor(pixel, _column.Color(
-                                       (uint8_t)(red * ledLimit / 255),
-                                       (uint8_t)(green * ledLimit / 255),
-                                       (uint8_t)(blue * ledLimit / 255),
-                                       (uint8_t)(white * ledLimit / 255)));
+                                       (uint8_t)(red * columnLedLimit / 255),
+                                       (uint8_t)(green * columnLedLimit / 255),
+                                       (uint8_t)(blue * columnLedLimit / 255),
+                                       (uint8_t)(white * columnLedLimit / 255)));
     }
   }
 
-  if (effects.state() == LampState::On) modeEffects.renderColumnOn(_column, ledLimit, now);
+  if (effects.state() == LampState::On) modeEffects.renderColumnOn(_column, columnLedLimit, now);
 
-  const uint8_t headLevel = (uint16_t)effects.hlPercent() * ledLimit / 100;
+  const uint8_t headLevel = (uint16_t)effects.hlPercent() * headLedLimit / 100;
   const float baseScale = headLevel / 255.0f;
   const AnimationColor impactColor = effects.powerOnColor();
   for (uint16_t i = 0; i < Config::HEAD_LED_COUNT; ++i)
@@ -152,7 +155,7 @@ void LedOutput::render(const LampLifecycle &effects, uint8_t userBrightness, uin
     addChannel(blue, patch.b, 1.0f);
     addChannel(white, patch.w, 1.0f);
 
-    const float impactScale = (ledLimit / 255.0f) * (effects.headImpactBrightness() / 255.0f);
+    const float impactScale = (headLedLimit / 255.0f) * (effects.headImpactBrightness() / 255.0f);
     addChannel(red, impactColor.r, impactScale);
     addChannel(green, impactColor.g, impactScale);
     addChannel(blue, impactColor.b, impactScale);
@@ -160,7 +163,7 @@ void LedOutput::render(const LampLifecycle &effects, uint8_t userBrightness, uin
 
     const uint16_t combinedPulsePercent = effects.dropletHeadPulsePercent(0, now) +
         effects.dropletHeadPulsePercent(1, now);
-    const float dropPulseScale = (ledLimit / 255.0f) *
+    const float dropPulseScale = (headLedLimit / 255.0f) *
         (combinedPulsePercent / 100.0f) *
         (Mode1EffectDetail::DROPLET_HLED_PULSE_STRENGTH_PERCENT / 100.0f);
     addChannel(red, Config::HLED_BASE_COLOR.r, dropPulseScale);
@@ -171,6 +174,8 @@ void LedOutput::render(const LampLifecycle &effects, uint8_t userBrightness, uin
     _head.setPixelColor(i, _head.Color((uint8_t)red, (uint8_t)green, (uint8_t)blue, (uint8_t)white));
   }
 
+  if (columnKeepFrom > Config::COLUMN_LED_COUNT) columnKeepFrom = Config::COLUMN_LED_COUNT;
+  for (uint16_t pixel = 0; pixel < columnKeepFrom; ++pixel) _column.setPixelColor(pixel, 0);
   _column.show();
   _head.show();
 }

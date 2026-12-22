@@ -39,6 +39,9 @@ namespace Config
     constexpr uint16_t COLUMN_DOWN_TIME_MS = 800;
     constexpr int16_t COLUMN_DOWN_START_OFFSET_MS = 400;
 
+    // Total down-and-up fade time for active mode changes. Mode switch occurs at midpoint.
+    constexpr uint16_t MODE_CHANGE_FADE_TIME_MS = 400;
+
     // Mode 2 on-state ocean controls: drift speed, patch width and patch strength.
     constexpr float HLED_BLUE_MOVE_RATE_PER_S = 0.25f;
     constexpr float HLED_BLUE_PATCH_SIGMA_SQ = 18.0f;

@@ -21,6 +21,42 @@ namespace
   }
 }
 
+uint8_t LampController::updateModeChangeFade(uint32_t now)
+{
+  if (!_modeChangeActive) return 100;
+  const uint32_t elapsed = now - _modeChangeStartedAt;
+  const uint32_t total = Config::MODE_CHANGE_FADE_TIME_MS;
+  const uint32_t half = total / 2;
+  if (elapsed >= total)
+  {
+    _activeMode = _pendingMode;
+    _modeChangeActive = false;
+    _modeChangeJustFinished = true;
+    return 100;
+  }
+  if (elapsed >= half)
+  {
+    _activeMode = _pendingMode;
+    return (uint32_t)(elapsed - half) * 100 / half;
+  }
+  return 100 - (uint32_t)elapsed * 100 / half;
+}
+
+uint16_t LampController::modeChangeColumnKeepFrom(uint32_t now) const
+{
+  if (!_modeChangeActive) return 0;
+  const uint32_t elapsed = now - _modeChangeStartedAt;
+  const uint32_t half = Config::MODE_CHANGE_FADE_TIME_MS / 2;
+  const uint16_t count = Config::COLUMN_LED_COUNT;
+  if (elapsed < half) return (uint32_t)elapsed * count / half;
+  if (elapsed < Config::MODE_CHANGE_FADE_TIME_MS)
+  {
+    const uint16_t revealed = (uint32_t)(elapsed - half) * count / half;
+    return count - revealed;
+  }
+  return 0;
+}
+
 void LampController::begin(uint32_t now)
 {
   _input.begin();
@@ -74,9 +110,14 @@ void LampController::update(uint32_t now)
     }
     else if (_effects.active())
     {
-      _activeMode = _activeMode == Config::LampMode::Mode1
-                        ? Config::LampMode::Mode2
-                        : Config::LampMode::Mode1;
+      if (!_modeChangeActive)
+      {
+        _pendingMode = _activeMode == Config::LampMode::Mode1
+                           ? Config::LampMode::Mode2
+                           : Config::LampMode::Mode1;
+        _modeChangeStartedAt = now;
+        _modeChangeActive = true;
+      }
     }
   }
 
@@ -119,10 +160,17 @@ void LampController::update(uint32_t now)
     _brightness = (uint8_t)constrain(next, 0, 255);
   }
   _effects.update(now);
-  _leds.render(_effects, _brightness, now, _activeMode);
-  const uint8_t g4ScaleDivisor = _activeMode == Config::LampMode::Mode2 ? 10 : 1;
+  const uint8_t modeFadePercent = updateModeChangeFade(now);
+  const uint8_t outputBrightness = (uint16_t)_brightness * modeFadePercent / 100;
+  const bool modeTransitionFrame = _modeChangeActive || _modeChangeJustFinished;
+  const uint16_t columnKeepFrom = modeChangeColumnKeepFrom(now);
+  const bool forceModeFrame = modeFadePercent == 0 || _modeChangeJustFinished;
+  _leds.render(_effects, _brightness, now, _activeMode, modeFadePercent,
+               columnKeepFrom, modeTransitionFrame, forceModeFrame);
+  _modeChangeJustFinished = false;
+  const uint8_t g4ScaleDivisor = _activeMode == Config::LampMode::Mode2 ? 8 : 1;
   const uint8_t g4 = _effects.active()
-                         ? (uint32_t)_effects.hlPercent() * _brightness * Config::G4_MAX_BRIGHTNESS /
+                         ? (uint32_t)_effects.hlPercent() * outputBrightness * Config::G4_MAX_BRIGHTNESS /
                                (100UL * 255UL * g4ScaleDivisor)
                          : 0;
   _g4.setBrightness(g4);

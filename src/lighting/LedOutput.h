@@ -9,7 +9,8 @@ class LedOutput
 {
 public:
   void begin();
-  void render(const LampLifecycle &effects, uint8_t userBrightness, uint32_t now, Config::LampMode mode);
+  void render(const LampLifecycle &effects, uint8_t userBrightness, uint32_t now, Config::LampMode mode,
+              uint8_t hlFadePercent = 100, uint16_t columnKeepFrom = 0, bool modeTransition = false, bool forceModeFrame = false);
   void renderBrightnessPreview(uint8_t percent);
   void renderColumnSweep(uint16_t pixel, bool enabled);
 
