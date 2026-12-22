@@ -33,13 +33,13 @@ void OceanPatchEffect::update(uint32_t now)
   _position += (_targetPosition - _position) * blend;
 }
 
-AnimationColor OceanPatchEffect::headPatch(uint16_t pixel, float baseScale, const LampLifecycle& effects) const {
+AnimationColor OceanPatchEffect::headPatch(uint16_t pixel, float baseScale, const ModePalette& palette) const {
   float distance = fabsf((float)pixel - _position);
   const float wrapDistance = Config::HEAD_LED_COUNT - distance;
   if (wrapDistance < distance) distance = wrapDistance;
   const float intensity = expf(-(distance * distance) / Config::HLED_BLUE_PATCH_SIGMA_SQ);
   const float patchAmount = intensity * Config::HLED_BLUE_PATCH_MAX_INTENSITY / 255.0f * baseScale;
-  const AnimationColor onColor = effects.onColor();
+  const AnimationColor onColor = palette.primary;
   return {(uint8_t)(onColor.r * patchAmount), (uint8_t)(onColor.g * patchAmount),
           (uint8_t)(onColor.b * patchAmount), (uint8_t)(onColor.w * patchAmount)};
 }

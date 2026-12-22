@@ -1,9 +1,9 @@
 #pragma once
 #include <Adafruit_NeoPixel.h>
-#include "../AnimationColor.h"
+#include "../ModePalette.h"
 class AuroraEffect {
 public:
-  void render(Adafruit_NeoPixel& column, uint8_t ledLimit, uint32_t now);
+  void render(Adafruit_NeoPixel& column, uint8_t ledLimit, uint32_t now, const ModePalette& palette);
 private:
   void updateCutoff(uint32_t now);
   float _cutoffPosition=0, _cutoffFrom=0, _cutoffTarget=0;

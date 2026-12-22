@@ -31,6 +31,8 @@ void LedOutput::render(const LampLifecycle &effects, uint8_t userBrightness, uin
   _head.clear();
   LampMode& modeEffects = mode == Config::LampMode::Mode2 ? static_cast<LampMode&>(_mode2) : static_cast<LampMode&>(_mode1);
   modeEffects.update(now);
+  const ModePalette palette = modeEffects.palette();
+  const AnimationColor headBaseColor = modeEffects.headBaseColor(effects.state());
   const uint8_t ledLimit = (uint16_t)userBrightness * Config::LED_MAX_BRIGHTNESS / 255;
 
   if (effects.powerOnDropletActive())
@@ -133,12 +135,12 @@ void LedOutput::render(const LampLifecycle &effects, uint8_t userBrightness, uin
   const AnimationColor impactColor = effects.powerOnColor();
   for (uint16_t i = 0; i < Config::HEAD_LED_COUNT; ++i)
   {
-    float red = Config::HLED_BASE_COLOR.r * baseScale;
-    float green = Config::HLED_BASE_COLOR.g * baseScale;
-    float blue = Config::HLED_BASE_COLOR.b * baseScale;
-    float white = Config::HLED_BASE_COLOR.w * baseScale;
+    float red = headBaseColor.r * baseScale;
+    float green = headBaseColor.g * baseScale;
+    float blue = headBaseColor.b * baseScale;
+    float white = headBaseColor.w * baseScale;
 
-    const AnimationColor patch = modeEffects.headPatch(i, baseScale, effects);
+    const AnimationColor patch = modeEffects.headPatch(i, baseScale, palette);
     addChannel(red, patch.r, 1.0f);
     addChannel(green, patch.g, 1.0f);
     addChannel(blue, patch.b, 1.0f);

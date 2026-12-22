@@ -88,7 +88,9 @@ void LampLifecycle::update(uint32_t now) {
           _hlPercent = Config::HL_ON_PERCENT;
           fadeUpDone = true;
         } else {
-          _hlPercent = (uint32_t)Config::HL_ON_PERCENT * fadeElapsed / Config::HL_DIM_TIME_MS;
+          const uint16_t progress = (uint32_t)fadeElapsed * 256 / Config::HL_DIM_TIME_MS;
+          const uint16_t eased = easeInCubicQ8(progress);
+          _hlPercent = (uint32_t)Config::HL_ON_PERCENT * eased / 256;
         }
       }
       if (columnElapsed >= Config::COLUMN_UP_TIME_MS && fadeUpDone) {

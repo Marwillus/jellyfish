@@ -24,6 +24,7 @@ src/
     LampLifecycle.h/.cpp
     LedOutput.h/.cpp
     LampMode.h
+    ModePalette.h
     effects/
       PowerOnEffect.cpp
       PowerOffEffect.cpp
@@ -43,7 +44,7 @@ src/
 - `LampController` owns lamp input and brightness, then coordinates lighting and GL output.
 - `LampLifecycle` coordinates lifecycle state and shared power transitions. `PowerOnEffect.cpp` implements the power-on sequence; `PowerOffEffect.cpp` implements the droplet shower and its HLED pulse.
 - `LampLifecycle` advances the four lifecycle states `PoweringOn`, `On`, `PoweringOff`, and `Off` without blocking. Mode 1 supplies the sequence behavior for those states.
-- `Mode1` and `Mode2` choose their on-state effects. `Mode1OnEffect` keeps the column dark while on. `AuroraEffect` renders the Mode 2 column; `OceanPatchEffect` animates its HLED patch. `LedOutput` renders shared effects, applies brightness, and sends RGBW output to CL and HLED.
+- `Mode1` and `Mode2` choose their on-state effects and expose a three-layer `ModePalette` (`base`, `primary`, `accent`). `Mode1OnEffect` keeps the column dark while on. `AuroraEffect` renders the Mode 2 column; `OceanPatchEffect` animates its HLED patch. `LedOutput` renders shared effects, applies brightness, and sends RGBW output to CL and HLED.
 - `G4Controller` controls GL through the MOSFET PWM output.
 
 ## Current interaction

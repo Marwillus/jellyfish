@@ -11,7 +11,7 @@ The lamp moves through `PoweringOn`, `On`, `PoweringOff`, and `Off`. Each mode c
 
 ## Lifecycle and mode sequences
 
-The lifecycle decides which phase the lamp is in. The selected mode supplies the animation for each active phase. Mode 1 is defined below. Mode 2 reuses its power sequences, adds an aurora during `On`, and leaves GL off. Mode 3 remains TBD. `ACTIVE_MODE` in `src/config.h` sets the startup mode. A long button hold toggles between Mode 1 and Mode 2 whenever the lamp is not `Off`.
+The lifecycle decides which phase the lamp is in. The selected mode supplies the animation for each active phase. Mode 1 is defined below. Mode 2 reuses its power sequences, adds an aurora during `On`, and runs GL at half output. Mode 3 remains TBD. `ACTIVE_MODE` in `src/config.h` sets the startup mode. A long button hold toggles between Mode 1 and Mode 2 whenever the lamp is not `Off`.
 
 ```mermaid
 flowchart LR
@@ -30,7 +30,7 @@ flowchart LR
   PoweringOff -->|ON trigger| PoweringOn
 
   Mode1[Mode 1 sequences defined]
-  Mode2[Mode 2 aurora, GL off]
+  Mode2[Mode 2 aurora, GL at half output]
   Mode3[Mode 3 sequences TBD]
   Mode1 -. supplies animation .-> PoweringOn
   Mode1 -. supplies animation .-> On
@@ -45,14 +45,14 @@ flowchart LR
 
 | Lifecycle state | Mode 1 | Mode 2 | Mode 3 |
 | --- | --- | --- | --- |
-| `PoweringOn` | Droplet travels up the CL and HL fades up | Same CL/HLED animation, GL off | TBD |
-| `On` | Warm-white HLED base and brightness setting | Moving aurora on CL, stronger HLED patch, GL off | TBD |
-| `PoweringOff` | HL fades down and CL droplets fall | Same CL/HLED animation, GL off | TBD |
+| `PoweringOn` | Droplet travels up the CL and HL fades up | Same CL/HLED animation, GL follows HL at half output | TBD |
+| `On` | Warm-white HLED base and brightness setting | Moving aurora on CL, stronger HLED patch, GL at half output | TBD |
+| `PoweringOff` | HL fades down and CL droplets fall | Same CL/HLED animation, GL follows HL at half output | TBD |
 | `Off` | LEDs and GL are off | LEDs and GL are off | TBD |
 
 Brightness presets set the `On` brightness. Holding the button while fully off previews and selects a brightness, then starts the `PoweringOn` sequence. Holding the button while the lamp is in any active lifecycle state switches between Mode 1 and Mode 2.
 
-Modes 1 and 2 use the same warm-white animation color and power sequences. Whenever HL is on, all 20 HLEDs retain a warm-white base. Mode 1 has no ocean patch. In its `On` state, Mode 2 renders a moving aurora palette across the CL and adds a stronger moving patch to HLED. The GL remains white by hardware in Mode 1 and stays off in Mode 2.
+Modes 1 and 2 use the same warm-white animation color and power sequences. Whenever HL is on, all 20 HLEDs retain the configured warm RGB base. Mode 2 disables the HLED white die in its on state. Mode 1 has no ocean patch. In its `On` state, Mode 2 renders a moving aurora palette across the CL and adds a stronger moving patch to HLED. The GL remains white by hardware in both modes. Mode 2 drives it at half the Mode 1 output, scaled by the global brightness and HL lifecycle fade.
 
 ## Mode 1: column bounce, HL hold, and droplet shutdown
 
@@ -67,7 +67,7 @@ Modes 1 and 2 use the same warm-white animation color and power sequences. Whene
 
 When the lamp is fully off, press and hold the encoder button to choose global brightness. The preview uses the shared animation color and a quadratic Bézier brightness profile across the pixels. The profile moves right as hold progress increases. Pixel 0 moves from 0% to 100%; the last pixel reaches 10% when progress reaches 100%. The preview's peak color channel is limited to level 20/255. Releasing early stores the reached level as global brightness and starts the normal power-on sequence. Reaching full progress sets brightness to 100% and starts power-up immediately, even while the button remains held.
 
-The power-on droplet uses `COLUMN_UP_TIME_MS` and `easeOutCubic`: it starts quickly and slows as it reaches HLED. HL uses `HL_DIM_TIME_MS` for its fade up and fade down. Column-down uses a gravity-driven droplet shower and a dimming impact glow at pixel 0.
+The power-on droplet uses `COLUMN_UP_TIME_MS` and `easeOutCubic`: it starts quickly and slows as it reaches HLED. HL uses `HL_DIM_TIME_MS` for its fade up and fade down. The fade up uses `easeInCubic`, starting slowly and accelerating toward `HL_ON_PERCENT`; the fade down remains linear. Column-down uses a gravity-driven droplet shower and a dimming impact glow at pixel 0.
 
 Sequence offsets use milliseconds relative to the previous animation's end: `10` starts 10 ms before the end, `0` aligns exactly with the end, and `-20` starts 20 ms after the end.
 
@@ -99,12 +99,20 @@ The sequence settings are defined in `src/config.h`:
 - `BRIGHTNESS_PREVIEW_FULL_SCALE_MS`: hold duration for the preview to fill the whole CL; the preview uses `easeInSine` easing.
 - `BRIGHTNESS_PREVIEW_LEVEL`: peak 0–255 channel level for the dim preview color.
 
-## Mode 2: CL and HLED only
+## Mode 2: CL, HLED, and GL
 
-Mode 2 reuses Mode 1's power-on and power-off sequences and keeps its warm-white HLED base. Its G4 output stays at zero in every lifecycle state. Select it with a long button hold while the lamp is active. `Config::ACTIVE_MODE` chooses which mode starts after reset.
+Mode 2 reuses Mode 1's power-on and power-off sequences and keeps its warm RGB HLED base. Its G4 follows the HL lifecycle fade at half the Mode 1 output, also scaled by global brightness. Select it with a long button hold while the lamp is active. `Config::ACTIVE_MODE` chooses which mode starts after reset.
 
 While Mode 2 is `On`, the CL shows a slowly drifting aurora palette with green, teal, cyan, and occasional violet tones. A second moving color field modulates brightness to create curtain-like waves. An irregular soft cutoff keeps the lower 30–40% dark at one end of its drift and moves the zero-brightness threshold up to 50–75% of the column at the other end. A five-pixel fade softens the moving edge. Mode 2 selects the separate `AuroraEffect` for the CL and `OceanPatchEffect` for the HLED. Shared power-sequence rendering and LED output are handled by `LedOutput`.
+Each mode provides three shared color layers: `base`, `primary`, and `accent`. Mode 1 assigns its warm-white animation color to all three. Mode 2 uses green as `base`, saturated blue as `primary`, and the RGBW white die as `accent`. The aurora blends through all three layers. The HLED ocean patch uses the blue primary layer. Effects can combine up to these three palette colors without defining their own mode-specific color constants.
+
 
 ## Mode 3: TBD
 
 Animation sequence and light behavior are not defined yet.
+
+### Mode 2 color wiring
+
+`AnimationColor` channels map directly to the SK6812 RGBW outputs: `r`, `g`, `b`, and `w`. The Mode 2 palette uses green RGB for the aurora base, blue RGB (`0, 35, 255`) for the HLED ocean patch, and W-only (`0, 0, 0, 255`) for the aurora's white accent. The aurora scales all four channels by its wave envelope, so the white accent uses the strip's white die.
+
+While Mode 2 is On, the HLED starts from `HLED_BASE_COLOR` with its W channel set to zero. During shared power transitions, Mode 2 retains the configured base RGBW color. The moving ocean patch adds the blue primary color over that RGB base; its amount follows the patch intensity and HL level. Mode 1 keeps the original configured RGBW HLED base.

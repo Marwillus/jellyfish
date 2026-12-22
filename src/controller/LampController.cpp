@@ -93,8 +93,10 @@ void LampController::update(uint32_t now) {
   }
   _effects.update(now);
   _leds.render(_effects, _brightness, now, _activeMode);
-  const uint8_t g4 = _activeMode == Config::LampMode::Mode2 ? 0 : (_effects.active()
-      ? (uint32_t)_effects.hlPercent() * _brightness * Config::G4_MAX_BRIGHTNESS / (100UL * 255UL)
-      : 0);
+  const uint8_t g4ScalePercent = _activeMode == Config::LampMode::Mode2 ? 50 : 100;
+  const uint8_t g4 = _effects.active()
+      ? (uint32_t)_effects.hlPercent() * _brightness * Config::G4_MAX_BRIGHTNESS *
+            g4ScalePercent / (100UL * 255UL * 100UL)
+      : 0;
   _g4.setBrightness(g4);
 }
