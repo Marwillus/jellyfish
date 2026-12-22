@@ -16,6 +16,8 @@ public:
 private:
   Mode1 _mode1;
   Mode2 _mode2;
+  uint32_t _lastMode2FrameAt = 0;
+  bool _mode2FrameRendered = false;
   Adafruit_NeoPixel _column{Config::COLUMN_LED_COUNT, Config::COLUMN_LED_PIN, NEO_GRBW + NEO_KHZ800};
   Adafruit_NeoPixel _head{Config::HEAD_LED_COUNT, Config::HEAD_LED_PIN, NEO_GRBW + NEO_KHZ800};
 };

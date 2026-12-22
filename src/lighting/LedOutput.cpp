@@ -27,6 +27,12 @@ void LedOutput::begin()
 
 void LedOutput::render(const LampLifecycle &effects, uint8_t userBrightness, uint32_t now, Config::LampMode mode)
 {
+  if (mode == Config::LampMode::Mode2 && _mode2FrameRendered &&
+      (uint32_t)(now - _lastMode2FrameAt) < 20) return;
+  if (mode == Config::LampMode::Mode2) {
+    _lastMode2FrameAt = now;
+    _mode2FrameRendered = true;
+  }
   _column.clear();
   _head.clear();
   LampMode& modeEffects = mode == Config::LampMode::Mode2 ? static_cast<LampMode&>(_mode2) : static_cast<LampMode&>(_mode1);

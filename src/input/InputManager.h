@@ -21,5 +21,6 @@ class InputManager {
   uint32_t _lastPollAt = 0;
   uint32_t _lastButtonChangeAt = 0;
   uint32_t _pressedAt = 0;
+  int16_t _encoderTransitionRemainder = 0;
   bool _longPressSent = false;
 };

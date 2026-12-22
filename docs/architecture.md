@@ -40,7 +40,7 @@ src/
 
 - `main.cpp` initializes the controller and calls its update loop.
 - `config.h` centralizes pin assignments, LED counts, brightness limits, and timing/animation settings.
-- `InputManager` reads and debounces the rotary encoder and reports input events.
+- `InputManager` reads the Nano encoder with D8/D9 pin-change interrupts and debounces the button in the main loop. Mode 2 LED output is capped at 50 frames per second to leave more time for input handling.
 - `LampController` owns lamp input and brightness, then coordinates lighting and GL output.
 - `LampLifecycle` coordinates lifecycle state and shared power transitions. `PowerOnEffect.cpp` implements the power-on sequence; `PowerOffEffect.cpp` implements the droplet shower and its HLED pulse.
 - `LampLifecycle` advances the four lifecycle states `PoweringOn`, `On`, `PoweringOff`, and `Off` without blocking. Mode 1 supplies the sequence behavior for those states.
