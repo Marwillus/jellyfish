@@ -17,4 +17,5 @@ Firmware for a custom jellyfish lamp. The current prototype (P1) uses an Arduino
 - Treat documented decisions as the project baseline. Ask before making assumptions where a requirement is marked TBD.
 - Keep P1 and P2 requirements distinct. Keep pin assignments, LED counts, timing, and brightness limits centralized in `src/config.h`.
 - Keep updates non-blocking and based on `millis()`. Preserve the separation between input, controller, lighting, and hardware modules.
+- Preserve every existing lighting effect during refactors and mode work. Remove an effect only when the user explicitly asks for its removal.
 - Update the relevant guide when an agreed project decision changes.

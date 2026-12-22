@@ -1,7 +1,7 @@
 #pragma once
 #include "../input/InputManager.h"
-#include "../lighting/Effects.h"
-#include "../lighting/LedManager.h"
+#include "../lighting/LampLifecycle.h"
+#include "../lighting/LedOutput.h"
 #include "../hardware/G4Controller.h"
 
 class LampController {
@@ -10,8 +10,8 @@ class LampController {
   void update(uint32_t now);
  private:
   InputManager _input;
-  Effects _effects;
-  LedManager _leds;
+  LampLifecycle _effects;
+  LedOutput _leds;
   G4Controller _g4;
   uint8_t _brightness = 128;
   uint16_t _debugPixel = 0;

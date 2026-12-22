@@ -103,7 +103,7 @@ The sequence settings are defined in `src/config.h`:
 
 Mode 2 reuses Mode 1's power-on and power-off sequences and keeps its warm-white HLED base. Its G4 output stays at zero in every lifecycle state. Select it with a long button hold while the lamp is active. `Config::ACTIVE_MODE` chooses which mode starts after reset.
 
-While Mode 2 is `On`, the CL shows a slowly drifting aurora palette with green, teal, cyan, and occasional violet tones. A second moving color field modulates brightness to create curtain-like waves. An irregular soft cutoff keeps the lower 30–40% dark at one end of its drift and moves the zero-brightness threshold up to 50–75% of the column at the other end. A five-pixel fade softens the moving edge. This uses the project's NeoPixel renderer and leaves the Mode 1 sequences unchanged.
+While Mode 2 is `On`, the CL shows a slowly drifting aurora palette with green, teal, cyan, and occasional violet tones. A second moving color field modulates brightness to create curtain-like waves. An irregular soft cutoff keeps the lower 30–40% dark at one end of its drift and moves the zero-brightness threshold up to 50–75% of the column at the other end. A five-pixel fade softens the moving edge. Mode 2 selects the separate `AuroraEffect` for the CL and `OceanPatchEffect` for the HLED. Shared power-sequence rendering and LED output are handled by `LedOutput`.
 
 ## Mode 3: TBD
 

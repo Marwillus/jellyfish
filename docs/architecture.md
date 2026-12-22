@@ -17,22 +17,22 @@ FastLED was initially considered. P1 uses Adafruit NeoPixel for RGBW output; val
 
 ```text
 src/
-├── main.cpp
-├── config.h
-├── controller/
-│   ├── LampController.h
-│   └── LampController.cpp
-├── hardware/
-│   ├── G4Controller.h
-│   └── G4Controller.cpp
-├── input/
-│   ├── InputManager.h
-│   └── InputManager.cpp
-└── lighting/
-    ├── Effects.h
-    ├── Effects.cpp
-    ├── LedManager.h
-    └── LedManager.cpp
+  controller/    LampController.h/.cpp
+  hardware/      G4Controller.h/.cpp
+  input/         InputManager.h/.cpp
+  lighting/
+    LampLifecycle.h/.cpp
+    LedOutput.h/.cpp
+    LampMode.h
+    effects/
+      PowerOnEffect.cpp
+      PowerOffEffect.cpp
+      Mode1OnEffect.h/.cpp
+      AuroraEffect.h/.cpp
+      OceanPatchEffect.h/.cpp
+    modes/
+      Mode1.h/.cpp
+      Mode2.h/.cpp
 ```
 
 ## Responsibilities
@@ -41,8 +41,9 @@ src/
 - `config.h` centralizes pin assignments, LED counts, brightness limits, and timing/animation settings.
 - `InputManager` reads and debounces the rotary encoder and reports input events.
 - `LampController` owns lamp input and brightness, then coordinates lighting and GL output.
-- `Effects` advances the four lifecycle states `PoweringOn`, `On`, `PoweringOff`, and `Off` without blocking. Mode 1 supplies the sequence behavior for those states.
-- `LedManager` renders RGBW output to CL and HLED.
+- `LampLifecycle` coordinates lifecycle state and shared power transitions. `PowerOnEffect.cpp` implements the power-on sequence; `PowerOffEffect.cpp` implements the droplet shower and its HLED pulse.
+- `LampLifecycle` advances the four lifecycle states `PoweringOn`, `On`, `PoweringOff`, and `Off` without blocking. Mode 1 supplies the sequence behavior for those states.
+- `Mode1` and `Mode2` choose their on-state effects. `Mode1OnEffect` keeps the column dark while on. `AuroraEffect` renders the Mode 2 column; `OceanPatchEffect` animates its HLED patch. `LedOutput` renders shared effects, applies brightness, and sends RGBW output to CL and HLED.
 - `G4Controller` controls GL through the MOSFET PWM output.
 
 ## Current interaction
@@ -51,7 +52,7 @@ src/
 - Encoder rotation adjusts the shared brightness setting.
 - Encoder brightness changes in `BRIGHTNESS_STEP` increments.
 - Brightness presets are brightness values used while `On`. The current off-state hold gesture selects a value before starting `PoweringOn`.
-- Animated pixels use `Config::ANIMATION_COLOR` by default. `Effects` has separate power-on, on-state, and power-off colors that a mode sequence can override.
+- Animated pixels use `Config::ANIMATION_COLOR` by default. `LampLifecycle` has separate power-on, on-state, and power-off colors that a mode sequence can override.
 - Modes 1 and 2 are defined in [Lighting Modes](modes.md). `Config::ACTIVE_MODE` sets the startup mode. A long button hold in any active lifecycle state switches between them. Mode 3 is TBD.
 - A button hold while Off previews and selects global brightness.
 
@@ -61,9 +62,10 @@ src/
 2. Keep hardware access, input handling, controller logic, and lighting effects in their respective modules.
 3. Keep hardware-specific details behind module interfaces so the application can move to P2.
 4. Put hardware values and the small set of useful sequence tuning controls in `src/config.h`. Keep detailed animation constants beside the effect implementation.
-5. Prefer straightforward code and data structures over unnecessary abstractions.
-6. Implement and validate one functional change at a time.
-7. Keep P1 implementation separate from P2 plans.
+5. Preserve every existing lighting effect during refactors and mode work. Remove an effect only when the user explicitly asks for its removal.
+6. Prefer straightforward code and data structures over unnecessary abstractions.
+7. Implement and validate one functional change at a time.
+8. Keep P1 implementation separate from P2 plans.
 
 ## Open items
 

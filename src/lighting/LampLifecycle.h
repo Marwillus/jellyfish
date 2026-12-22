@@ -34,7 +34,7 @@ struct Droplet {
   uint32_t lastUpdateAt = 0;
 };
 
-class Effects {
+class LampLifecycle {
  public:
   void begin(uint32_t now);
   void onOffTrigger(uint32_t now);
